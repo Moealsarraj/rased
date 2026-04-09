@@ -104,11 +104,13 @@ def get_db(path=None):
     if path:
         con = sqlite3.connect(path)
         con.row_factory = sqlite3.Row
+        con.execute("PRAGMA foreign_keys=ON")
         return con
     from flask import g, current_app
     if "db" not in g:
         g.db = sqlite3.connect(current_app.config["DATABASE"])
         g.db.row_factory = sqlite3.Row
+        g.db.execute("PRAGMA foreign_keys=ON")
     return g.db
 
 def init_db(path=None):

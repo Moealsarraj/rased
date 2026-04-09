@@ -1,4 +1,4 @@
-import os, sys, pytest
+import os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 def test_init_db_creates_all_tables(tmp_path):
