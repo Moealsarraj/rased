@@ -1,6 +1,7 @@
 """Flask-Login setup + login/logout routes."""
 import hashlib
 import secrets
+import base64
 from flask import (Blueprint, render_template, request,
                    redirect, url_for, flash)
 from flask_login import (LoginManager, UserMixin,
@@ -47,16 +48,26 @@ def logout():
     logout_user()
     return redirect(url_for("auth.login"))
 
+_PBKDF2_ITERS = 260_000  # OWASP 2024 recommendation for PBKDF2-SHA256
+
 def hash_password(password: str) -> str:
-    salt = secrets.token_hex(16)
-    h    = hashlib.sha256((salt + password).encode()).hexdigest()
-    return f"{salt}:{h}"
+    salt = secrets.token_bytes(16)
+    dk   = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, _PBKDF2_ITERS)
+    # Format: pbkdf2$<iters>$<salt_b64>$<dk_b64>
+    return (f"pbkdf2${_PBKDF2_ITERS}"
+            f"${base64.b64encode(salt).decode()}"
+            f"${base64.b64encode(dk).decode()}")
 
 def _check_password(password: str, stored: str) -> bool:
-    salt, h = stored.split(":", 1)
-    return secrets.compare_digest(
-        hashlib.sha256((salt + password).encode()).hexdigest(), h
-    )
+    try:
+        _, iters_str, salt_b64, dk_b64 = stored.split("$")
+        iters = int(iters_str)
+        salt  = base64.b64decode(salt_b64)
+        dk    = base64.b64decode(dk_b64)
+    except Exception:
+        return False
+    candidate = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, iters)
+    return secrets.compare_digest(candidate, dk)
 
 def init_app(app):
     login_manager.login_view = "auth.login"

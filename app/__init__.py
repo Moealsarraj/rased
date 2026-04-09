@@ -10,6 +10,9 @@ def create_app(config=None):
     with app.app_context():
         init_db()
 
+    from app.core import auth as _auth_module
+    _auth_module.init_app(app)
+
     @app.teardown_appcontext
     def close_db(exc):
         db = g.pop("db", None)
