@@ -13,6 +13,10 @@ def create_app(config=None):
     from app.core import auth as _auth_module
     _auth_module.init_app(app)
 
+    if not app.config.get("TESTING"):
+        from app.core.scheduler import init_scheduler
+        init_scheduler(app)
+
     @app.teardown_appcontext
     def close_db(exc):
         db = g.pop("db", None)
