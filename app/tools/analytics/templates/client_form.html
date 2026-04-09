@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if client else 'New' }} Client{% endblock %}
+{% block body %}
+<div class="min-h-screen flex items-center justify-center px-4">
+  <div class="glass-card glow-fuchsia rounded-2xl p-8 w-full max-w-md">
+    <h2 class="text-2xl font-semibold text-orchid mb-6">{{ 'Edit Client' if client else 'New Client' }}</h2>
+    <form method="post" class="space-y-4">
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Client Name *</label>
+        <input name="name" type="text" required value="{{ client.name if client else '' }}"
+               class="w-full bg-slate-800/60 border border-slate-700 rounded-lg px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-orchid">
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Logo URL</label>
+        <input name="logo_url" type="url" value="{{ client.logo_url if client else '' }}"
+               class="w-full bg-slate-800/60 border border-slate-700 rounded-lg px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-orchid">
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Notes</label>
+        <textarea name="notes" rows="3"
+                  class="w-full bg-slate-800/60 border border-slate-700 rounded-lg px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-orchid">{{ client.notes if client else '' }}</textarea>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button type="submit" class="flex-1 bg-orchid hover:bg-orchid-dark text-white font-medium py-2.5 rounded-lg text-sm transition-colors">
+          {{ 'Save Changes' if client else 'Create Client' }}
+        </button>
+        <a href="{{ url_for('analytics.index') }}" class="flex-1 text-center bg-slate-800 border border-slate-700 hover:border-orchid/40 text-slate-300 font-medium py-2.5 rounded-lg text-sm transition-colors">
+          Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

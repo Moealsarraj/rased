@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Rased{% endblock %} — راصد</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            orchid: { DEFAULT: '#BA55D3', dark: '#9B3DBB' },
+            slate: { 950: '#020617' }
+          },
+          fontFamily: {
+            serif: ['Newsreader', 'Georgia', 'serif'],
+            sans:  ['Inter', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    body { background: #020617; font-family: 'Inter', sans-serif; }
+    h1,h2,h3 { font-family: 'Newsreader', serif; }
+    .glass-card {
+      background: rgba(30,41,59,.4);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(186,85,211,.1);
+    }
+    .glow-fuchsia { box-shadow: 0 0 40px -10px rgba(186,85,211,.2); }
+    .material-symbols-rounded { font-family: 'Material Symbols Rounded'; font-size: 20px; vertical-align: middle; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #BA55D3; border-radius: 3px; }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body class="text-slate-100 min-h-screen">
+  {% with messages = get_flashed_messages() %}
+    {% if messages %}
+      <div id="flash-bar" class="fixed top-4 right-4 z-50 space-y-2">
+        {% for msg in messages %}
+          <div class="glass-card px-4 py-3 rounded-lg border border-orchid/30 text-sm text-slate-200">{{ msg }}</div>
+        {% endfor %}
+      </div>
+      <script>
+        setTimeout(function() {
+          var bar = document.getElementById('flash-bar');
+          if (bar) bar.remove();
+        }, 4000);
+      </script>
+    {% endif %}
+  {% endwith %}
+  {% block body %}{% endblock %}
+</body>
+</html>

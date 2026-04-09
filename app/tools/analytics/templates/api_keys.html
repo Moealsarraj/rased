@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}API Keys — {{ client.name if client else '' }}{% endblock %}
+{% block body %}
+<div class="min-h-screen flex items-center justify-center px-4 py-10">
+  <div class="w-full max-w-lg">
+    <a href="{{ url_for('analytics.dashboard', client_id=client.id) }}"
+       class="flex items-center gap-1 text-sm text-slate-400 hover:text-orchid mb-6 transition-colors">
+      <span class="material-symbols-rounded">arrow_back</span> Back to dashboard
+    </a>
+    <div class="glass-card glow-fuchsia rounded-2xl p-8">
+      <h2 class="text-2xl font-semibold text-orchid mb-1">AI API Keys</h2>
+      <p class="text-sm text-slate-400 mb-6">Add a client-specific API key to unlock premium AI analysis (deep visual, audio, caption insights).</p>
+
+      <form method="post" class="space-y-4 mb-8">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Provider</label>
+          <select name="provider" class="w-full bg-slate-800/60 border border-slate-700 rounded-lg px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-orchid">
+            <option value="claude">Claude (Anthropic)</option>
+            <option value="openai">OpenAI</option>
+            <option value="groq">Groq</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">API Key</label>
+          <input name="key" type="password" placeholder="sk-..." autocomplete="new-password"
+                 class="w-full bg-slate-800/60 border border-slate-700 rounded-lg px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-orchid font-mono">
+        </div>
+        <button type="submit" class="w-full bg-orchid hover:bg-orchid-dark text-white font-medium py-2.5 rounded-lg text-sm transition-colors">
+          Save Key
+        </button>
+      </form>
+
+      {% if keys %}
+        <div class="border-t border-orchid/10 pt-6">
+          <h3 class="text-sm font-semibold text-slate-300 mb-3">Saved Keys</h3>
+          <div class="space-y-2">
+            {% for k in keys %}
+              <div class="flex items-center justify-between glass-card rounded-lg px-4 py-3">
+                <div>
+                  <span class="text-sm text-orchid font-medium">{{ k.provider }}</span>
+                  <span class="text-xs text-slate-500 ml-2">Added {{ k.created_at }}</span>
+                </div>
+                <form method="post" action="{{ url_for('analytics.delete_api_key', client_id=client.id, key_id=k.id) }}">
+                  <button type="submit" class="text-xs text-red-400 hover:text-red-300 transition-colors">Remove</button>
+                </form>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="mt-6 p-4 bg-slate-800/40 rounded-xl border border-orchid/10">
+        <p class="text-xs text-slate-400">
+          <span class="text-orchid font-semibold">Free tier</span> analysis runs automatically using Groq, Cerebras, or Ollama. Adding a key here enables deeper premium analysis: visual storytelling, audio analysis for Reels/TikToks, brand voice assessment, and cross-post pattern synthesis.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
