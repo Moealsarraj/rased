@@ -10,6 +10,10 @@ def create_app(config=None):
     with app.app_context():
         init_db()
 
+    from app.tools.analytics.routes import bp, register_cli
+    app.register_blueprint(bp)
+    register_cli(app)
+
     from app.core import auth as _auth_module
     _auth_module.init_app(app)
 
