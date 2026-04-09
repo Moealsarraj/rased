@@ -31,7 +31,10 @@ class InstagramConnector(AbstractConnector):
         return code == 200 and "error" not in data
 
     def get_account_info(self) -> dict:
-        _, data = self._get("me", fields="id,username,name,profile_picture_url")
+        code, data = self._get("me", fields="id,username,name,profile_picture_url")
+        if code != 200:
+            logger.warning("[IG] get_account_info failed: %s", data)
+            return {"id": "", "username": "", "platform": "instagram", "picture": ""}
         return {
             "id":       data.get("id", ""),
             "username": data.get("username", data.get("name", "")),
@@ -63,13 +66,18 @@ class InstagramConnector(AbstractConnector):
         return posts
 
     def get_insights(self, post_id: str) -> dict:
-        code, data = self._get(
-            f"{post_id}/insights",
-            metric=_INSIGHT_METRICS,
-            period="lifetime",
-        )
+        _empty = {k: 0 for k in ["likes", "comments", "shares", "saves", "reach", "impressions"]}
+        try:
+            code, data = self._get(
+                f"{post_id}/insights",
+                metric=_INSIGHT_METRICS,
+                period="lifetime",
+            )
+        except Exception as exc:
+            logger.warning("[IG] get_insights(%s) network error: %s", post_id, exc)
+            return _empty
         if code != 200:
-            return {k: 0 for k in ["likes", "comments", "shares", "saves", "reach", "impressions"]}
+            return _empty
         out = {}
         for entry in data.get("data", []):
             name = entry["name"]
