@@ -13,6 +13,20 @@ logger = logging.getLogger(__name__)
 _OLLAMA_BASE      = "http://localhost:11434"
 _OLLAMA_PREFERRED = ["llama3.2", "llama3.1", "mistral", "phi3", "qwen2.5", "gemma2"]
 
+# Maps provider name → OpenAI-compatible endpoint and preferred premium model
+_PROVIDER_URLS = {
+    "groq":       "https://api.groq.com/openai/v1/chat/completions",
+    "cerebras":   "https://api.cerebras.ai/v1/chat/completions",
+    "openrouter": "https://openrouter.ai/api/v1/chat/completions",
+    "openai":     "https://api.openai.com/v1/chat/completions",
+}
+_PROVIDER_MODELS = {
+    "groq":       "llama-3.3-70b-versatile",
+    "cerebras":   "llama3.1-70b",
+    "openrouter": "google/gemma-3-12b-it:free",
+    "openai":     "gpt-4o-mini",
+}
+
 _CLOUD_PROVIDERS = [
     {"name": "groq",       "key_env": "GROQ_API_KEY",
      "url": "https://api.groq.com/openai/v1/chat/completions",
@@ -99,12 +113,14 @@ def _call_premium(messages: list, api_key_row: dict, max_tokens: int = 2048) -> 
             timeout=60)
         resp.raise_for_status()
         return _clean(resp.json()["content"][0]["text"])
-    else:  # openai-compatible
-        url = ("https://api.openai.com/v1/chat/completions"
-               if provider == "openai" else api_key_row.get("url", ""))
+    else:  # openai-compatible (groq, cerebras, openrouter, openai, custom)
+        url   = api_key_row.get("url") or _PROVIDER_URLS.get(provider, "")
+        model = api_key_row.get("model") or _PROVIDER_MODELS.get(provider, "gpt-4o-mini")
+        if not url:
+            raise ValueError(f"No endpoint URL known for provider '{provider}'")
         resp = requests.post(url,
             headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
-            json={"model": "gpt-4o-mini", "messages": messages, "max_tokens": max_tokens},
+            json={"model": model, "messages": messages, "max_tokens": max_tokens},
             timeout=60)
         resp.raise_for_status()
         return _clean(resp.json()["choices"][0]["message"]["content"])
