@@ -14,6 +14,7 @@
 
       <!-- Fast track form -->
       <form method="post" action="{{ url_for('analytics.connect_account', client_id=client_id) }}" class="space-y-4 mb-8">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div>
           <label class="block text-xs text-slate-400 mb-1">Platform</label>
           <select name="platform" class="w-full bg-slate-800/60 border border-slate-700 rounded-lg px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-orchid">
@@ -86,13 +87,16 @@
     });
   }
 
-  renderGuides('instagram');
+  renderGuides('{{ platform | default("instagram") | e }}');
 
   var select = document.querySelector('select[name="platform"]');
   if (select) {
     select.addEventListener('change', function() {
       renderGuides(this.value);
     });
+  }
+  if (select) {
+    select.value = '{{ platform | default("instagram") | e }}';
   }
 })();
 </script>

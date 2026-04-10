@@ -20,12 +20,10 @@
       {% endfor %}
     </nav>
     <div class="p-3 border-t border-orchid/10 space-y-1">
-      {% if client %}
         <a href="{{ url_for('analytics.new_client') }}"
            class="flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition-colors">
           <span class="material-symbols-rounded">add</span>New Client
         </a>
-      {% endif %}
       <a href="{{ url_for('auth.logout') }}"
          class="flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-slate-400 hover:text-orchid transition-colors">
         <span class="material-symbols-rounded">logout</span>Sign Out
@@ -73,6 +71,7 @@
         <!-- Manual sync -->
         {% for acc in accounts %}
           <form method="post" action="{{ url_for('analytics.manual_sync', account_id=acc.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="flex items-center gap-1 px-3 py-1.5 bg-slate-800 border border-orchid/20 rounded-lg text-xs text-orchid hover:border-orchid transition-colors">
               <span class="material-symbols-rounded">sync</span>Sync
             </button>
@@ -212,7 +211,7 @@
       rankSpan.textContent = '#' + (i + 1);
       var scoreSpan = document.createElement('span');
       scoreSpan.className = 'text-xs text-slate-500';
-      scoreSpan.textContent = parseFloat(p.composite_score).toFixed(3);
+      scoreSpan.textContent = parseFloat(p.composite_score || 0).toFixed(3);
       badge.appendChild(rankSpan);
       badge.appendChild(scoreSpan);
       body.appendChild(badge);

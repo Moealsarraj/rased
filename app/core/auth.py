@@ -38,7 +38,7 @@ def login():
         ).fetchone()
         if row and _check_password(password, row["password_hash"]):
             login_user(AdminUser(row["id"], row["username"]))
-            return redirect(url_for("analytics.dashboard"))
+            return redirect(url_for("analytics.index"))
         flash("Invalid credentials")
     return render_template("login.html")
 

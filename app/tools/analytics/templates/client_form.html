@@ -5,6 +5,7 @@
   <div class="glass-card glow-fuchsia rounded-2xl p-8 w-full max-w-md">
     <h2 class="text-2xl font-semibold text-orchid mb-6">{{ 'Edit Client' if client else 'New Client' }}</h2>
     <form method="post" class="space-y-4">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div>
         <label class="block text-xs text-slate-400 mb-1">Client Name *</label>
         <input name="name" type="text" required value="{{ client.name if client else '' }}"

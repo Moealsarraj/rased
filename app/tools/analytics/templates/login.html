@@ -6,6 +6,7 @@
     <h1 class="text-3xl font-semibold text-orchid mb-2">راصد</h1>
     <p class="text-slate-400 text-sm mb-8">Social Media Analytics — Agency Portal</p>
     <form method="post" class="space-y-5">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div>
         <label class="block text-xs text-slate-400 mb-1">Username</label>
         <input name="username" type="text" required autocomplete="username"

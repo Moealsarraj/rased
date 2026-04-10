@@ -1,10 +1,14 @@
 from flask import Flask, g
 from config import DevConfig
+from flask_wtf.csrf import CSRFProtect
+
+_csrf = CSRFProtect()
 
 def create_app(config=None):
     app = Flask(__name__, template_folder="tools/analytics/templates",
                 static_folder="static")
     app.config.from_object(config or DevConfig)
+    _csrf.init_app(app)
 
     from app.db import init_db
     with app.app_context():
