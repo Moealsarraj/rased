@@ -30,7 +30,10 @@ def get_top_posts(db: sqlite3.Connection, client_id: int,
                pa.visual_summary, pa.why_it_worked, pa.composition_notes
         FROM posts p
         JOIN social_accounts sa ON sa.id = p.account_id
-        JOIN post_metrics pm    ON pm.post_id = p.id
+        JOIN (
+            SELECT * FROM post_metrics
+            WHERE id IN (SELECT MAX(id) FROM post_metrics GROUP BY post_id)
+        ) pm ON pm.post_id = p.id
         LEFT JOIN post_analysis pa ON pa.post_id = p.id
         WHERE {where}
         ORDER BY pm.composite_score DESC
@@ -66,7 +69,10 @@ def get_overview(db: sqlite3.Connection, client_id: int,
                AVG(pm.composite_score)  AS avg_score
         FROM posts p
         JOIN social_accounts sa ON sa.id = p.account_id
-        JOIN post_metrics pm    ON pm.post_id = p.id
+        JOIN (
+            SELECT * FROM post_metrics
+            WHERE id IN (SELECT MAX(id) FROM post_metrics GROUP BY post_id)
+        ) pm ON pm.post_id = p.id
         WHERE {where}
     """
     row = db.execute(sql, params).fetchone()
@@ -102,7 +108,10 @@ def get_engagement_trend(db: sqlite3.Connection, client_id: int,
                AVG(pm.engagement_rate)   AS avg_er
         FROM posts p
         JOIN social_accounts sa ON sa.id = p.account_id
-        JOIN post_metrics pm    ON pm.post_id = p.id
+        JOIN (
+            SELECT * FROM post_metrics
+            WHERE id IN (SELECT MAX(id) FROM post_metrics GROUP BY post_id)
+        ) pm ON pm.post_id = p.id
         WHERE {where}
         GROUP BY day
         ORDER BY day

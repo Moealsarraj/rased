@@ -29,7 +29,8 @@ CREATE TABLE IF NOT EXISTS social_accounts (
     access_token     TEXT NOT NULL,
     token_expires_at TEXT,
     connected_at     TEXT NOT NULL DEFAULT (datetime('now')),
-    last_sync_at     TEXT
+    last_sync_at     TEXT,
+    UNIQUE(client_id, platform, account_id)
 );
 
 CREATE TABLE IF NOT EXISTS posts (

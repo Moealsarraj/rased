@@ -104,7 +104,7 @@ def sync_account(account_id: int, db_path: str | None = None):
                     (account_id, p.platform_post_id, p.media_type, p.caption,
                      p.media_url, p.thumbnail_url, p.posted_at),
                 )
-                if row.lastrowid:
+                if row.rowcount:
                     post_id = row.lastrowid
                 else:
                     existing = db.execute(

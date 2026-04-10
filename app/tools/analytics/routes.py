@@ -116,14 +116,20 @@ def connect_account(client_id):
                 return render_template("setup.html", client_id=client_id)
             info          = conn.get_account_info()
             encrypted_tok = encrypt(token, aes_key) if aes_key else token
-            db.execute(
+            cur = db.execute(
                 """INSERT OR REPLACE INTO social_accounts
                    (client_id, platform, handle, account_id, access_token)
                    VALUES (?, ?, ?, ?, ?)""",
                 (client_id, platform,
                  info.get("username", ""), info.get("id", ""), encrypted_tok)
             )
+            new_account_id = cur.lastrowid
             db.commit()
+            from app.core.scheduler import _add_job
+            try:
+                _add_job(current_app._get_current_object(), new_account_id)
+            except Exception:
+                pass  # scheduler may not be running in test/dev without APScheduler
             flash(f"Connected {platform} account @{info.get('username', '')}")
         except Exception as exc:
             flash(f"Connection failed: {exc}")

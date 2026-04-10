@@ -87,7 +87,7 @@
     });
   }
 
-  renderGuides('{{ platform | default("instagram") | e }}');
+  renderGuides({{ platform | default("instagram") | tojson }});
 
   var select = document.querySelector('select[name="platform"]');
   if (select) {
@@ -96,7 +96,7 @@
     });
   }
   if (select) {
-    select.value = '{{ platform | default("instagram") | e }}';
+    select.value = {{ platform | default("instagram") | tojson }};
   }
 })();
 </script>
