@@ -1,7 +1,6 @@
 """PIL-based visual analysis: color palette, brightness, contrast, composition."""
 import io
 import logging
-import statistics
 import requests
 from PIL import Image, ImageStat
 
@@ -30,28 +29,24 @@ def analyze_image_url(url: str | None) -> dict:
 
 def _run_analysis(img: Image.Image) -> dict:
     stat  = ImageStat.Stat(img)
-    means = stat.mean          # [R, G, B]
-    stdvs = stat.stddev        # channel std deviations
+    means = stat.mean   # [R, G, B]
+    stdvs = stat.stddev # channel std deviations
 
     brightness = sum(means) / 3.0
-    contrast   = statistics.mean(stdvs)
+    contrast   = sum(stdvs) / len(stdvs)  # avoid importing statistics
 
-    # Dominant color palette: 5 colors via quantize
-    palette_img = img.quantize(colors=5).convert("RGB")
-    # Extract RGB tuples from the image using numpy-like approach
-    import numpy as np
-    palette_array = np.array(palette_img)
-    palette_list = [[int(v) for v in c] for c in palette_array.reshape(-1, 3)]
-    # Deduplicate while preserving order
-    seen     = []
-    deduped  = []
-    for c in palette_list:
-        key = tuple(c)
-        if key not in seen:
-            seen.append(key)
-            deduped.append(c)
-            if len(deduped) == 5:
-                break
+    # Dominant color palette: extract directly from PIL quantize palette (no numpy)
+    quantized = img.quantize(colors=5, method=Image.Quantize.FASTOCTREE)
+    raw_palette = quantized.getpalette()          # flat list [R,G,B, R,G,B, ...]
+    seen: set = set()
+    deduped: list = []
+    for i in range(0, min(len(raw_palette), 5 * 3), 3):
+        triplet = (raw_palette[i], raw_palette[i+1], raw_palette[i+2])
+        if triplet not in seen:
+            seen.add(triplet)
+            deduped.append(list(triplet))
+        if len(deduped) == 5:
+            break
 
     w, h = img.size
     ratio_note = _aspect_note(w, h)

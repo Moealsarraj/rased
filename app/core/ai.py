@@ -109,10 +109,14 @@ def _call_premium(messages: list, api_key_row: dict, max_tokens: int = 2048) -> 
         resp.raise_for_status()
         return _clean(resp.json()["choices"][0]["message"]["content"])
 
+_RE_THINK     = re.compile(r"<think>.*?</think>", re.DOTALL)
+_RE_FENCE_OPEN = re.compile(r"^```[a-z]*\n?", re.MULTILINE)
+_RE_FENCE_CLOSE = re.compile(r"\n?```$", re.MULTILINE)
+
 def _clean(raw: str) -> str:
-    raw = re.sub(r"<think>.*?</think>", "", raw, flags=re.DOTALL).strip()
-    raw = re.sub(r"^```[a-z]*\n?", "", raw, flags=re.MULTILINE)
-    raw = re.sub(r"\n?```$", "", raw, flags=re.MULTILINE)
+    raw = _RE_THINK.sub("", raw).strip()
+    raw = _RE_FENCE_OPEN.sub("", raw)
+    raw = _RE_FENCE_CLOSE.sub("", raw)
     return raw.strip()
 
 _FREE_SYSTEM = """You are a social media analytics assistant. Given a post's data,

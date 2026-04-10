@@ -18,6 +18,12 @@ def export_csv(posts: list[dict]) -> bytes:
 def export_json(posts: list[dict]) -> bytes:
     return json.dumps(posts, ensure_ascii=False, default=str, indent=2).encode("utf-8")
 
+_EXCEL_COL_WIDTHS = {
+    "caption": 50, "platform": 12, "posted_at": 22, "likes": 10,
+    "comments": 10, "saves": 10, "shares": 10, "reach": 12,
+    "engagement_rate": 18, "composite_score": 18, "media_url": 40,
+}
+
 def export_excel(posts: list[dict]) -> bytes:
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill, Alignment
@@ -32,6 +38,7 @@ def export_excel(posts: list[dict]) -> bytes:
         cell.font      = header_font
         cell.fill      = header_fill
         cell.alignment = Alignment(horizontal="center")
+        ws.column_dimensions[cell.column_letter].width = _EXCEL_COL_WIDTHS.get(col, 14)
 
     for row_idx, post in enumerate(posts, start=2):
         for col_idx, col in enumerate(_POST_COLUMNS, start=1):
@@ -92,6 +99,7 @@ def export_pdf(posts: list[dict], client_name: str = "Client Report") -> bytes:
     elems.append(t)
 
     # AI insights section
+    from xml.sax.saxutils import escape as _xml_escape
     elems.append(Spacer(1, 0.6*cm))
     elems.append(Paragraph("AI Insights — Top Posts", title_style))
     for i, p in enumerate(posts[:5], start=1):
@@ -103,13 +111,15 @@ def export_pdf(posts: list[dict], client_name: str = "Client Report") -> bytes:
                 except Exception:
                     pass
             insight_text = (
-                " | ".join(f"{k}: {v}" for k, v in why.items())
-                if isinstance(why, dict) else str(why)
+                " | ".join(f"{_xml_escape(str(k))}: {_xml_escape(str(v))}"
+                           for k, v in why.items())
+                if isinstance(why, dict) else _xml_escape(str(why))
             )
         else:
             insight_text = "Analysis pending"
+        caption_safe = _xml_escape((p.get("caption") or "")[:60])
         elems.append(Paragraph(
-            f"<b>#{i} {(p.get('caption') or '')[:60]}</b><br/>{insight_text}",
+            f"<b>#{i} {caption_safe}</b><br/>{insight_text}",
             styles["Normal"]
         ))
         elems.append(Spacer(1, 0.2*cm))

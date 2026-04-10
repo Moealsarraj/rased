@@ -99,6 +99,13 @@ CREATE TABLE IF NOT EXISTS api_keys (
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     UNIQUE(client_id, provider)
 );
+
+-- Indexes for hot query paths
+CREATE INDEX IF NOT EXISTS idx_posts_account     ON posts(account_id);
+CREATE INDEX IF NOT EXISTS idx_posts_posted_at   ON posts(posted_at);
+CREATE INDEX IF NOT EXISTS idx_metrics_post_id   ON post_metrics(post_id, id);
+CREATE INDEX IF NOT EXISTS idx_accounts_client   ON social_accounts(client_id);
+CREATE INDEX IF NOT EXISTS idx_analysis_post_id  ON post_analysis(post_id);
 """
 
 def get_db(path=None):
@@ -115,14 +122,10 @@ def get_db(path=None):
     return g.db
 
 def init_db(path=None):
-    if path:
-        con = sqlite3.connect(path)
-        con.executescript(_SCHEMA)
-        con.commit()
-        con.close()
-    else:
+    if not path:
         from flask import current_app
-        con = sqlite3.connect(current_app.config["DATABASE"])
-        con.executescript(_SCHEMA)
-        con.commit()
-        con.close()
+        path = current_app.config["DATABASE"]
+    con = sqlite3.connect(path)
+    con.executescript(_SCHEMA)
+    con.commit()
+    con.close()

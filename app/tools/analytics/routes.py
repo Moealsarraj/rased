@@ -1,10 +1,11 @@
 """Flask Blueprint — all Rased routes."""
 import io
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 from flask import (Blueprint, render_template, request, redirect,
                    url_for, flash, jsonify, send_file, current_app)
 from flask_login import login_required, current_user
+from app.db import get_db
 
 bp = Blueprint("analytics", __name__)
 
@@ -13,7 +14,6 @@ bp = Blueprint("analytics", __name__)
 @bp.route("/")
 @login_required
 def index():
-    from app.db import get_db
     db      = get_db()
     clients = db.execute("SELECT * FROM clients ORDER BY name").fetchall()
     if clients:
@@ -25,7 +25,6 @@ def index():
 @bp.route("/dashboard/<int:client_id>")
 @login_required
 def dashboard(client_id):
-    from app.db import get_db
     from app.tools.analytics.engine import get_overview, get_top_posts, get_engagement_trend
     db      = get_db()
     clients = db.execute("SELECT * FROM clients ORDER BY name").fetchall()
@@ -59,7 +58,6 @@ def dashboard(client_id):
 @bp.route("/clients/new", methods=["GET", "POST"])
 @login_required
 def new_client():
-    from app.db import get_db
     if request.method == "POST":
         name = request.form.get("name", "").strip()
         if not name:
@@ -76,7 +74,6 @@ def new_client():
 @bp.route("/clients/<int:client_id>/edit", methods=["GET", "POST"])
 @login_required
 def edit_client(client_id):
-    from app.db import get_db
     db     = get_db()
     client = db.execute("SELECT * FROM clients WHERE id=?", (client_id,)).fetchone()
     if not client:
@@ -94,7 +91,6 @@ def edit_client(client_id):
 @bp.route("/clients/<int:client_id>/accounts/connect", methods=["GET", "POST"])
 @login_required
 def connect_account(client_id):
-    from app.db import get_db
     from app.core.crypto import encrypt
     db = get_db()
     if request.method == "POST":
@@ -155,7 +151,6 @@ def manual_sync(account_id):
 @bp.route("/clients/<int:client_id>/apikeys", methods=["GET", "POST"])
 @login_required
 def api_keys(client_id):
-    from app.db import get_db
     from app.core.crypto import encrypt
     db = get_db()
     if request.method == "POST":
@@ -183,7 +178,6 @@ def api_keys(client_id):
 @bp.route("/clients/<int:client_id>/apikeys/<int:key_id>/delete", methods=["POST"])
 @login_required
 def delete_api_key(client_id, key_id):
-    from app.db import get_db
     db = get_db()
     db.execute("DELETE FROM api_keys WHERE id=? AND client_id=?", (key_id, client_id))
     db.commit()
@@ -194,7 +188,6 @@ def delete_api_key(client_id, key_id):
 @bp.route("/posts/<int:post_id>/analyze", methods=["POST"])
 @login_required
 def reanalyze_post(post_id):
-    from app.db import get_db
     from app.core.analysis import analyze_post
     from app.core.crypto import decrypt
     db       = get_db()
@@ -267,7 +260,6 @@ def reanalyze_post(post_id):
 @bp.route("/clients/<int:client_id>/export/<fmt>")
 @login_required
 def export(client_id, fmt):
-    from app.db import get_db
     from app.tools.analytics.engine import get_top_posts
     from app.core.exports import export_csv, export_json, export_excel, export_pdf
     db      = get_db()
@@ -278,7 +270,7 @@ def export(client_id, fmt):
     posts   = get_top_posts(db, client_id, limit=200,
                             platform=platform, since=since, until=until)
     name    = client["name"] if client else "Client"
-    ts      = datetime.utcnow().strftime("%Y%m%d")
+    ts      = datetime.now(timezone.utc).strftime("%Y%m%d")
 
     dispatch = {
         "csv":   (export_csv,   f"rased_{ts}.csv",   "text/csv"),
@@ -313,7 +305,6 @@ def register_cli(app):
     def init_admin():
         """Create the single admin account interactively."""
         import click
-        from app.db import get_db
         from app.core.auth import hash_password
         username = click.prompt("Admin username")
         password = click.prompt("Admin password",

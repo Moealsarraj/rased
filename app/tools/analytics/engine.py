@@ -2,11 +2,17 @@
 import json
 import sqlite3
 
-def get_top_posts(db: sqlite3.Connection, client_id: int,
-                  limit: int = 10, platform: str | None = None,
-                  since: str | None = None, until: str | None = None) -> list[dict]:
-    """Return top posts by composite_score for a client."""
-    params = [client_id]
+# Subquery that selects only the latest metric row per post (avoids N-row duplication
+# when post_metrics accumulates one row per hourly sync).
+_LATEST_METRICS = """(
+    SELECT * FROM post_metrics
+    WHERE id IN (SELECT MAX(id) FROM post_metrics GROUP BY post_id)
+) pm"""
+
+def _build_filters(client_id: int, platform: str | None,
+                   since: str | None, until: str | None) -> tuple[list, list]:
+    """Return (filters_list, params_list) for the shared WHERE clause."""
+    params  = [client_id]
     filters = ["sa.client_id = ?"]
     if platform:
         filters.append("sa.platform = ?")
@@ -17,6 +23,13 @@ def get_top_posts(db: sqlite3.Connection, client_id: int,
     if until:
         filters.append("p.posted_at <= ?")
         params.append(until)
+    return filters, params
+
+def get_top_posts(db: sqlite3.Connection, client_id: int,
+                  limit: int = 10, platform: str | None = None,
+                  since: str | None = None, until: str | None = None) -> list[dict]:
+    """Return top posts by composite_score for a client."""
+    filters, params = _build_filters(client_id, platform, since, until)
     where = " AND ".join(filters)
 
     sql = f"""
@@ -30,10 +43,7 @@ def get_top_posts(db: sqlite3.Connection, client_id: int,
                pa.visual_summary, pa.why_it_worked, pa.composition_notes
         FROM posts p
         JOIN social_accounts sa ON sa.id = p.account_id
-        JOIN (
-            SELECT * FROM post_metrics
-            WHERE id IN (SELECT MAX(id) FROM post_metrics GROUP BY post_id)
-        ) pm ON pm.post_id = p.id
+        JOIN {_LATEST_METRICS} ON pm.post_id = p.id
         LEFT JOIN post_analysis pa ON pa.post_id = p.id
         WHERE {where}
         ORDER BY pm.composite_score DESC
@@ -47,17 +57,7 @@ def get_overview(db: sqlite3.Connection, client_id: int,
                  platform: str | None = None,
                  since: str | None = None, until: str | None = None) -> dict:
     """Aggregate stats for a client dashboard overview."""
-    params = [client_id]
-    filters = ["sa.client_id = ?"]
-    if platform:
-        filters.append("sa.platform = ?")
-        params.append(platform)
-    if since:
-        filters.append("p.posted_at >= ?")
-        params.append(since)
-    if until:
-        filters.append("p.posted_at <= ?")
-        params.append(until)
+    filters, params = _build_filters(client_id, platform, since, until)
     where = " AND ".join(filters)
 
     sql = f"""
@@ -69,10 +69,7 @@ def get_overview(db: sqlite3.Connection, client_id: int,
                AVG(pm.composite_score)  AS avg_score
         FROM posts p
         JOIN social_accounts sa ON sa.id = p.account_id
-        JOIN (
-            SELECT * FROM post_metrics
-            WHERE id IN (SELECT MAX(id) FROM post_metrics GROUP BY post_id)
-        ) pm ON pm.post_id = p.id
+        JOIN {_LATEST_METRICS} ON pm.post_id = p.id
         WHERE {where}
     """
     row = db.execute(sql, params).fetchone()
@@ -89,17 +86,7 @@ def get_engagement_trend(db: sqlite3.Connection, client_id: int,
                          platform: str | None = None,
                          since: str | None = None, until: str | None = None) -> list[dict]:
     """Time series of avg composite_score grouped by date."""
-    params = [client_id]
-    filters = ["sa.client_id = ?"]
-    if platform:
-        filters.append("sa.platform = ?")
-        params.append(platform)
-    if since:
-        filters.append("p.posted_at >= ?")
-        params.append(since)
-    if until:
-        filters.append("p.posted_at <= ?")
-        params.append(until)
+    filters, params = _build_filters(client_id, platform, since, until)
     where = " AND ".join(filters)
 
     sql = f"""
@@ -108,10 +95,7 @@ def get_engagement_trend(db: sqlite3.Connection, client_id: int,
                AVG(pm.engagement_rate)   AS avg_er
         FROM posts p
         JOIN social_accounts sa ON sa.id = p.account_id
-        JOIN (
-            SELECT * FROM post_metrics
-            WHERE id IN (SELECT MAX(id) FROM post_metrics GROUP BY post_id)
-        ) pm ON pm.post_id = p.id
+        JOIN {_LATEST_METRICS} ON pm.post_id = p.id
         WHERE {where}
         GROUP BY day
         ORDER BY day
