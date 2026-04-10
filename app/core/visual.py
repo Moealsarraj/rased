@@ -41,7 +41,7 @@ def _run_analysis(img: Image.Image) -> dict:
     # Extract RGB tuples from the image using numpy-like approach
     import numpy as np
     palette_array = np.array(palette_img)
-    palette_list = [list(c) for c in palette_array.reshape(-1, 3)]
+    palette_list = [[int(v) for v in c] for c in palette_array.reshape(-1, 3)]
     # Deduplicate while preserving order
     seen     = []
     deduped  = []
