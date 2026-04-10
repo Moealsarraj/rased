@@ -18,12 +18,14 @@ _PROVIDER_URLS = {
     "groq":       "https://api.groq.com/openai/v1/chat/completions",
     "cerebras":   "https://api.cerebras.ai/v1/chat/completions",
     "openrouter": "https://openrouter.ai/api/v1/chat/completions",
+    "mistral":    "https://api.mistral.ai/v1/chat/completions",
     "openai":     "https://api.openai.com/v1/chat/completions",
 }
 _PROVIDER_MODELS = {
     "groq":       "llama-3.3-70b-versatile",
-    "cerebras":   "llama3.1-70b",
+    "cerebras":   "qwen-3-235b-a22b-instruct-2507",
     "openrouter": "google/gemma-3-12b-it:free",
+    "mistral":    "mistral-medium-latest",
     "openai":     "gpt-4o-mini",
 }
 
@@ -38,6 +40,9 @@ _CLOUD_PROVIDERS = [
      "url": "https://openrouter.ai/api/v1/chat/completions",
      "model": "google/gemma-3-12b-it:free", "timeout": 45,
      "extra_headers": {"HTTP-Referer": "https://rased-tool", "X-Title": "Rased"}},
+    {"name": "mistral",    "key_env": "MISTRAL_API_KEY",
+     "url": "https://api.mistral.ai/v1/chat/completions",
+     "model": "mistral-small-latest", "timeout": 40},
 ]
 
 _AI_AVAILABLE = False
