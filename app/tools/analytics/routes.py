@@ -265,10 +265,11 @@ def export(client_id, fmt):
     db      = get_db()
     client  = db.execute("SELECT * FROM clients WHERE id=?", (client_id,)).fetchone()
     since   = request.args.get("since")
-    until   = request.args.get("until")
+    until    = request.args.get("until")
     platform = request.args.get("platform")
-    posts   = get_top_posts(db, client_id, limit=200,
-                            platform=platform, since=since, until=until)
+    plat_arg = None if (not platform or platform == "all") else platform
+    posts    = get_top_posts(db, client_id, limit=200,
+                             platform=plat_arg, since=since, until=until)
     name    = client["name"] if client else "Client"
     ts      = datetime.now(timezone.utc).strftime("%Y%m%d")
 
