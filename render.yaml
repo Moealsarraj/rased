@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: rased
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python startup.py && gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    plan: free
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11"
+      - key: FLASK_ENV
+        value: development
+      - key: RASED_SECRET_KEY
+        generateValue: true          # Render generates a random value
+      - key: GROQ_API_KEY
+        sync: false                  # Set in Render dashboard
+      - key: CEREBRAS_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: MISTRAL_API_KEY
+        sync: false

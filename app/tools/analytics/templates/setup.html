@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Connect Account{% endblock %}
+{% block body %}
+<div class="min-h-screen flex items-center justify-center px-4 py-10">
+  <div class="w-full max-w-lg">
+    <a href="{{ url_for('analytics.dashboard', client_id=client_id) }}"
+       class="flex items-center gap-1 text-sm text-slate-400 hover:text-orchid mb-6 transition-colors">
+      <span class="material-symbols-rounded">arrow_back</span> Back to dashboard
+    </a>
+
+    <div class="glass-card glow-fuchsia rounded-2xl p-8">
+      <h2 class="text-2xl font-semibold text-orchid mb-1">Connect Social Account</h2>
+      <p class="text-sm text-slate-400 mb-6">Paste your access token to connect an account, or follow the guided setup below.</p>
+
+      <!-- Fast track form -->
+      <form method="post" action="{{ url_for('analytics.connect_account', client_id=client_id) }}" class="space-y-4 mb-8">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Platform</label>
+          <select name="platform" class="w-full bg-slate-800/60 border border-slate-700 rounded-lg px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-orchid">
+            <option value="instagram">Instagram</option>
+            <option value="tiktok">TikTok</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Access Token</label>
+          <input name="access_token" type="text" placeholder="Paste your access token here"
+                 class="w-full bg-slate-800/60 border border-slate-700 rounded-lg px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-orchid font-mono">
+        </div>
+        <button type="submit" class="w-full bg-orchid hover:bg-orchid-dark text-white font-medium py-2.5 rounded-lg text-sm transition-colors">
+          Connect Account
+        </button>
+      </form>
+
+      <!-- Guided setup accordion -->
+      <div class="border-t border-orchid/10 pt-6">
+        <h3 class="text-sm font-semibold text-slate-300 mb-4">First time? Follow the guided setup:</h3>
+        <div id="guides" class="space-y-3"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var guides = {
+    instagram: [
+      { title: 'Step 1: Create a Facebook Developer account', body: 'Go to developers.facebook.com and create a free developer account. Click "Get Started" and follow the prompts. You need this to access the Instagram Graph API.' },
+      { title: 'Step 2: Create a Facebook App', body: 'In the Developer dashboard, click "Create App". Choose "Business" type. Add your app name (e.g. "My Analytics"). Once created, click "Add Product" and select "Instagram Graph API".' },
+      { title: 'Step 3: Convert Instagram to Business/Creator account', body: 'In the Instagram mobile app, go to Settings > Account > Switch to Professional Account. Choose "Business" or "Creator". This is required to access the API.' },
+      { title: 'Step 4: Generate a Long-Lived Access Token', body: 'In your Facebook App dashboard, go to Tools > Graph API Explorer. Select your app. Click "Generate Access Token". Add permissions: instagram_basic, instagram_manage_insights, pages_read_engagement. Click "Generate Long-Lived Token". Copy the token.' },
+      { title: 'Step 5: Paste your token above', body: 'Select "Instagram" in the platform dropdown above and paste your copied token. Click "Connect Account". Rased will validate it and start syncing your posts.' },
+    ],
+    tiktok: [
+      { title: 'Step 1: Register at TikTok for Developers', body: 'Go to developers.tiktok.com. Sign in with your TikTok account. Click "Create App" and fill in app details. Select "Research API" or "Content Posting API" as the product.' },
+      { title: 'Step 2: Enable the API product', body: 'In your app dashboard, click "Add Products". Enable "Research API" (for analytics on public content) or "Content API" (for your own account data). Submit for approval if required.' },
+      { title: 'Step 3: Complete the OAuth flow', body: 'In your TikTok app settings, find the "OAuth redirect URI". Rased handles the redirect automatically. Click the "Authorize via TikTok" button in your app dashboard and approve the permissions.' },
+      { title: 'Step 4: Copy your access token', body: 'After OAuth, TikTok provides an access token in the response. Copy it and paste it above in the "Access Token" field. Select "TikTok" as the platform and click "Connect Account".' },
+    ]
+  };
+
+  var container = document.getElementById('guides');
+
+  function renderGuides(platform) {
+    while (container.firstChild) container.removeChild(container.firstChild);
+    (guides[platform] || []).forEach(function(step, i) {
+      var details = document.createElement('details');
+      details.className = 'glass-card rounded-xl overflow-hidden';
+
+      var summary = document.createElement('summary');
+      summary.className = 'px-4 py-3 text-sm text-slate-300 cursor-pointer hover:text-orchid list-none flex items-center gap-2';
+      var icon = document.createElement('span');
+      icon.className = 'material-symbols-rounded text-orchid';
+      icon.textContent = 'help_outline';
+      var title = document.createElement('span');
+      title.textContent = step.title;
+      summary.appendChild(icon);
+      summary.appendChild(title);
+      details.appendChild(summary);
+
+      var bodyDiv = document.createElement('div');
+      bodyDiv.className = 'px-4 pb-4 text-sm text-slate-400';
+      bodyDiv.textContent = step.body;
+      details.appendChild(bodyDiv);
+
+      container.appendChild(details);
+    });
+  }
+
+  renderGuides({{ platform | default("instagram") | tojson }});
+
+  var select = document.querySelector('select[name="platform"]');
+  if (select) {
+    select.addEventListener('change', function() {
+      renderGuides(this.value);
+    });
+  }
+  if (select) {
+    select.value = {{ platform | default("instagram") | tojson }};
+  }
+})();
+</script>
+{% endblock %}
