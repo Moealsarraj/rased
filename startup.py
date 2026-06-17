@@ -19,7 +19,7 @@ from app.db import get_db, init_db
 from app.core.auth import hash_password
 
 DEMO_USER     = "demo"
-DEMO_PASSWORD = "Demo2026!"
+DEMO_PASSWORD = "demo123"
 
 _PALETTES = [
     [[245,195,80],[180,120,40],[250,240,220],[90,50,20],[210,170,100]],
@@ -125,14 +125,11 @@ with app.app_context():
     else:
         print("[startup] Demo data already present — skipping seed")
 
-    # 3. Create demo admin if absent
-    admin = db.execute("SELECT id FROM admin LIMIT 1").fetchone()
-    if not admin:
-        db.execute("INSERT INTO admin (username,password_hash) VALUES (?,?)",
-                   (DEMO_USER, hash_password(DEMO_PASSWORD)))
-        db.commit()
-        print(f"[startup] Admin created: {DEMO_USER} / {DEMO_PASSWORD}")
-    else:
-        print("[startup] Admin already exists — skipping")
+    # 3. Upsert demo admin — always keeps credentials in sync with this file
+    db.execute("DELETE FROM admin WHERE username=?", (DEMO_USER,))
+    db.execute("INSERT INTO admin (username,password_hash) VALUES (?,?)",
+               (DEMO_USER, hash_password(DEMO_PASSWORD)))
+    db.commit()
+    print(f"[startup] Demo admin ready: {DEMO_USER} / {DEMO_PASSWORD}")
 
 print("[startup] Ready.")
